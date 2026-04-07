@@ -1,0 +1,177 @@
+import streamlit as st
+import google.generativeai as genai
+from dotenv import load_dotenv
+import os
+
+# Voice imports
+from streamlit_mic_recorder import mic_recorder
+import speech_recognition as sr
+import tempfile
+
+# -----------------------------
+# Load environment variables
+# -----------------------------
+load_dotenv()
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+# -----------------------------
+# Page setup
+# -----------------------------
+st.set_page_config(
+    page_title="🧠 Anatomy AI Tutor",
+    page_icon="🧬",
+    layout="wide"
+)
+
+# -----------------------------
+# Sidebar
+# -----------------------------
+st.sidebar.title("Anatomy AI Tutor 🤖")
+st.sidebar.markdown("""
+Ask questions about **human anatomy** and get **AI explanations**.  
+
+💡 Your chat history is saved while the app is open.
+""")
+
+# -----------------------------
+# Sidebar: Colors
+# -----------------------------
+user_color = st.sidebar.color_picker("Your chat color", "#FFD8A8")
+ai_color = st.sidebar.color_picker("AI chat color", "#D8B4FE")
+
+# -----------------------------
+# Avatars
+# -----------------------------
+user_avatar = "https://i.imgur.com/1Q9Z1ZK.png"
+ai_avatar = "https://i.imgur.com/qnTqTq5.png"
+
+# -----------------------------
+# Chat history
+# -----------------------------
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+# -----------------------------
+# Model
+# -----------------------------
+MODEL = "gemini-1.5-flash"
+
+# -----------------------------
+# Suggested Questions
+# -----------------------------
+st.subheader("💡 Suggested Questions")
+
+suggested_questions = [
+    "Explain the structure of the human heart",
+    "What are the functions of the liver?",
+    "Describe the skeletal system",
+    "Explain digestion step by step",
+    "How does the nervous system work?"
+]
+
+cols = st.columns(len(suggested_questions))
+for i, q in enumerate(suggested_questions):
+    if cols[i].button(q):
+        st.session_state.user_input = q
+
+# -----------------------------
+# 🎤 Voice Input
+# -----------------------------
+st.subheader("🎤 Voice Input")
+
+audio = mic_recorder(
+    start_prompt="🎙️ Start Recording",
+    stop_prompt="⏹️ Stop Recording",
+    key="recorder"
+)
+
+# -----------------------------
+# Speech to text
+# -----------------------------
+def speech_to_text(audio_bytes):
+    recognizer = sr.Recognizer()
+
+    with tempfile.NamedTemporaryFile(delete=True, suffix=".wav") as tmp:
+        tmp.write(audio_bytes)
+        tmp.flush()
+
+        with sr.AudioFile(tmp.name) as source:
+            audio_data = recognizer.record(source)
+            try:
+                return recognizer.recognize_google(audio_data)
+            except sr.UnknownValueError:
+                return "❌ Could not understand audio"
+            except sr.RequestError:
+                return "⚠️ Speech service error"
+
+# Convert voice → text
+if audio:
+    voice_text = speech_to_text(audio["bytes"])
+    st.success(f"🗣️ You said: {voice_text}")
+    st.session_state.user_input = voice_text
+
+# -----------------------------
+# Text Input
+# -----------------------------
+user_input = st.text_input("Ask a question:")
+
+# Use selected question or voice
+if "user_input" in st.session_state:
+    user_input = st.session_state.pop("user_input")
+
+# -----------------------------
+# Gemini Response
+# -----------------------------
+def get_ai_response(prompt):
+    try:
+        model = genai.GenerativeModel(MODEL)
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return f"⚠️ ERROR: {e}"
+
+# -----------------------------
+# Handle Input
+# -----------------------------
+if user_input:
+    st.session_state.history.append({"role": "user", "content": user_input})
+
+    reply = get_ai_response(user_input)
+
+    st.session_state.history.append({"role": "assistant", "content": reply})
+
+# -----------------------------
+# Display Chat
+# -----------------------------
+for chat in st.session_state.history:
+    if chat["role"] == "user":
+        st.markdown(f"""
+        <div style='display:flex; justify-content:flex-end; margin:5px'>
+            <div style='background:{user_color}; padding:10px; border-radius:10px; max-width:70%'>
+                {chat['content']}
+            </div>
+            <img src="{user_avatar}" width="40" style="border-radius:50%; margin-left:5px"/>
+        </div>
+        """, unsafe_allow_html=True)
+
+    else:
+        st.markdown(f"""
+        <div style='display:flex; justify-content:flex-start; margin:5px'>
+            <img src="{ai_avatar}" width="40" style="border-radius:50%; margin-right:5px"/>
+            <div style='background:{ai_color}; padding:10px; border-radius:10px; max-width:70%'>
+                {chat['content']}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+# -----------------------------
+# Scrollable chat
+# -----------------------------
+st.markdown("""
+<style>
+div[data-testid="stVerticalBlock"] {
+    max-height: 600px;
+    overflow-y: auto;
+}
+</style>
+""", unsafe_allow_html=True)
