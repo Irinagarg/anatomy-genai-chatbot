@@ -6,7 +6,6 @@ import google.generativeai as genai
 from streamlit_mic_recorder import mic_recorder
 import speech_recognition as sr
 import tempfile
-from audiorecorder import audiorecorder
 
 # -----------------------------
 # API KEY (SAFE HANDLING)
@@ -60,15 +59,15 @@ if "history" not in st.session_state:
     st.session_state.history = []
 
 # -----------------------------
-# Model
+# Gemini Model (create once)
 # -----------------------------
-model = genai.GenerativeModel("gemini-1.5-flash-latest")
+# ✅ Replace "gemini-1.5" with the exact available model from genai.list_models()
+model = genai.GenerativeModel("gemini-1.5")
 
 # -----------------------------
 # Suggested Questions
 # -----------------------------
 st.subheader("💡 Suggested Questions")
-
 suggested_questions = [
     "Explain the structure of the human heart",
     "What are the functions of the liver?",
@@ -86,7 +85,6 @@ for i, q in enumerate(suggested_questions):
 # 🎤 Voice Input
 # -----------------------------
 st.subheader("🎤 Voice Input")
-
 audio = mic_recorder(
     start_prompt="🎙️ Start Recording",
     stop_prompt="⏹️ Stop Recording",
@@ -98,16 +96,13 @@ audio = mic_recorder(
 # -----------------------------
 def speech_to_text(audio_bytes):
     recognizer = sr.Recognizer()
-
     try:
         with tempfile.NamedTemporaryFile(delete=True, suffix=".wav") as tmp:
             tmp.write(audio_bytes)
             tmp.flush()
-
             with sr.AudioFile(tmp.name) as source:
                 audio_data = recognizer.record(source)
                 return recognizer.recognize_google(audio_data)
-
     except sr.UnknownValueError:
         return "❌ Could not understand audio"
     except sr.RequestError:
@@ -115,7 +110,6 @@ def speech_to_text(audio_bytes):
     except Exception as e:
         return f"⚠️ Error: {e}"
 
-# Convert voice → text
 if audio:
     voice_text = speech_to_text(audio["bytes"])
     st.success(f"🗣️ You said: {voice_text}")
@@ -125,7 +119,6 @@ if audio:
 # Text Input
 # -----------------------------
 user_input = st.text_input("Ask a question:")
-
 if "user_input" in st.session_state:
     user_input = st.session_state.pop("user_input")
 
@@ -134,15 +127,11 @@ if "user_input" in st.session_state:
 # -----------------------------
 def get_ai_response(prompt):
     try:
-        model = genai.GenerativeModel("gemini-1.5-flash-latest")
         response = model.generate_content(prompt)
-
-        # SAFE extraction
         if response and hasattr(response, "text") and response.text:
             return response.text
         else:
             return "⚠️ No response generated. Try again."
-
     except Exception as e:
         return f"⚠️ ERROR: {e}"
 
@@ -161,20 +150,15 @@ for chat in st.session_state.history:
     if chat["role"] == "user":
         st.markdown(f"""
         <div style='display:flex; justify-content:flex-end; margin:5px'>
-            <div style='background:{user_color}; padding:10px; border-radius:10px; max-width:70%'>
-                {chat['content']}
-            </div>
+            <div style='background:{user_color}; padding:10px; border-radius:10px; max-width:70%'>{chat['content']}</div>
             <img src="{user_avatar}" width="40" style="border-radius:50%; margin-left:5px"/>
         </div>
         """, unsafe_allow_html=True)
-
     else:
         st.markdown(f"""
         <div style='display:flex; justify-content:flex-start; margin:5px'>
             <img src="{ai_avatar}" width="40" style="border-radius:50%; margin-right:5px"/>
-            <div style='background:{ai_color}; padding:10px; border-radius:10px; max-width:70%'>
-                {chat['content']}
-            </div>
+            <div style='background:{ai_color}; padding:10px; border-radius:10px; max-width:70%'>{chat['content']}</div>
         </div>
         """, unsafe_allow_html=True)
 
