@@ -1,8 +1,7 @@
 import streamlit as st
 import os
 import google.generativeai as genai
-
-# Voice imports
+import time
 from streamlit_mic_recorder import mic_recorder
 import speech_recognition as sr
 import tempfile
@@ -59,15 +58,15 @@ if "history" not in st.session_state:
     st.session_state.history = []
 
 # -----------------------------
-# Automatically pick a valid Gemini model
+# Automatically pick a valid Gemini model (prefer -lite)
 # -----------------------------
 try:
     available_models = [
         m.name for m in genai.list_models()
         if hasattr(m, "supported_generation_methods") and "generateContent" in m.supported_generation_methods
     ]
-    # Prefer a "flash" model if available
-    model_name = next((name for name in available_models if "flash" in name), available_models[0])
+    # Prefer a "lite" model first
+    model_name = next((name for name in available_models if "lite" in name), available_models[0])
     model = genai.GenerativeModel(model_name)
     st.sidebar.success(f"✅ Using Gemini model: {model_name}")
 except Exception as e:
@@ -133,17 +132,27 @@ if "user_input" in st.session_state:
     user_input = st.session_state.pop("user_input")
 
 # -----------------------------
-# Gemini Response
+# Gemini Response with automatic retry on 429
 # -----------------------------
-def get_ai_response(prompt):
-    try:
-        response = model.generate_content(prompt)
-        if response and hasattr(response, "text") and response.text:
-            return response.text
-        else:
+def get_ai_response(prompt, max_retries=5):
+    retry_seconds = 1
+    attempts = 0
+    while attempts < max_retries:
+        try:
+            response = model.generate_content(prompt)
+            if response and hasattr(response, "text") and response.text:
+                return response.text
             return "⚠️ No response generated. Try again."
-    except Exception as e:
-        return f"⚠️ ERROR: {e}"
+        except Exception as e:
+            err_msg = str(e)
+            if "429" in err_msg:
+                st.warning(f"⚠️ Rate limit hit. Retrying in {retry_seconds} seconds...")
+                time.sleep(retry_seconds)
+                retry_seconds *= 2  # exponential backoff
+                attempts += 1
+                continue
+            return f"⚠️ ERROR: {e}"
+    return "⚠️ Maximum retry attempts reached due to rate limits. Please try again later."
 
 # -----------------------------
 # Handle Input
