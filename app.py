@@ -10,6 +10,7 @@ import tempfile
 # -----------------------------
 # API KEY (SAFE HANDLING)
 # -----------------------------
+st.write("App refreshed 🚀")
 try:
     api_key = st.secrets["GOOGLE_API_KEY"]
 except:
