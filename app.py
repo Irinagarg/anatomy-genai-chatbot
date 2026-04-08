@@ -1,7 +1,6 @@
 import streamlit as st
-import google.generativeai as genai
-from dotenv import load_dotenv
 import os
+import google.generativeai as genai
 
 # Voice imports
 from streamlit_mic_recorder import mic_recorder
@@ -11,8 +10,9 @@ import tempfile
 # -----------------------------
 # Load environment variables
 # -----------------------------
-load_dotenv()
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+api_key = os.getenv("GOOGLE_API_KEY") or st.secrets["GOOGLE_API_KEY"]
+genai.configure(api_key=api_key)
 
 # -----------------------------
 # Page setup
