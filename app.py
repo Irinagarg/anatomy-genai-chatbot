@@ -8,10 +8,17 @@ import speech_recognition as sr
 import tempfile
 
 # -----------------------------
-# Load environment variables
+# API KEY (SAFE HANDLING)
 # -----------------------------
+try:
+    api_key = st.secrets["GOOGLE_API_KEY"]
+except:
+    api_key = os.getenv("GOOGLE_API_KEY")
 
-api_key = os.getenv("GOOGLE_API_KEY") or st.secrets["GOOGLE_API_KEY"]
+if not api_key:
+    st.error("❌ API Key not found. Please add it in Streamlit Secrets.")
+    st.stop()
+
 genai.configure(api_key=api_key)
 
 # -----------------------------
@@ -29,12 +36,11 @@ st.set_page_config(
 st.sidebar.title("Anatomy AI Tutor 🤖")
 st.sidebar.markdown("""
 Ask questions about **human anatomy** and get **AI explanations**.  
-
-💡 Your chat history is saved while the app is open.
+💡 Chat history is saved while the app is open.
 """)
 
 # -----------------------------
-# Sidebar: Colors
+# Colors
 # -----------------------------
 user_color = st.sidebar.color_picker("Your chat color", "#FFD8A8")
 ai_color = st.sidebar.color_picker("AI chat color", "#D8B4FE")
@@ -91,18 +97,21 @@ audio = mic_recorder(
 def speech_to_text(audio_bytes):
     recognizer = sr.Recognizer()
 
-    with tempfile.NamedTemporaryFile(delete=True, suffix=".wav") as tmp:
-        tmp.write(audio_bytes)
-        tmp.flush()
+    try:
+        with tempfile.NamedTemporaryFile(delete=True, suffix=".wav") as tmp:
+            tmp.write(audio_bytes)
+            tmp.flush()
 
-        with sr.AudioFile(tmp.name) as source:
-            audio_data = recognizer.record(source)
-            try:
+            with sr.AudioFile(tmp.name) as source:
+                audio_data = recognizer.record(source)
                 return recognizer.recognize_google(audio_data)
-            except sr.UnknownValueError:
-                return "❌ Could not understand audio"
-            except sr.RequestError:
-                return "⚠️ Speech service error"
+
+    except sr.UnknownValueError:
+        return "❌ Could not understand audio"
+    except sr.RequestError:
+        return "⚠️ Speech service error"
+    except Exception as e:
+        return f"⚠️ Error: {e}"
 
 # Convert voice → text
 if audio:
@@ -115,7 +124,6 @@ if audio:
 # -----------------------------
 user_input = st.text_input("Ask a question:")
 
-# Use selected question or voice
 if "user_input" in st.session_state:
     user_input = st.session_state.pop("user_input")
 
@@ -135,9 +143,7 @@ def get_ai_response(prompt):
 # -----------------------------
 if user_input:
     st.session_state.history.append({"role": "user", "content": user_input})
-
     reply = get_ai_response(user_input)
-
     st.session_state.history.append({"role": "assistant", "content": reply})
 
 # -----------------------------
