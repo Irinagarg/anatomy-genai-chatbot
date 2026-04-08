@@ -59,10 +59,20 @@ if "history" not in st.session_state:
     st.session_state.history = []
 
 # -----------------------------
-# Gemini Model (create once)
+# Automatically pick a valid Gemini model
 # -----------------------------
-# ✅ Replace "gemini-1.5" with the exact available model from genai.list_models()
-model = genai.GenerativeModel("gemini-1.5")
+try:
+    available_models = [
+        m.name for m in genai.list_models()
+        if hasattr(m, "supported_generation_methods") and "generateContent" in m.supported_generation_methods
+    ]
+    # Prefer a "flash" model if available
+    model_name = next((name for name in available_models if "flash" in name), available_models[0])
+    model = genai.GenerativeModel(model_name)
+    st.sidebar.success(f"✅ Using Gemini model: {model_name}")
+except Exception as e:
+    st.error(f"⚠️ Could not load Gemini model: {e}")
+    st.stop()
 
 # -----------------------------
 # Suggested Questions
