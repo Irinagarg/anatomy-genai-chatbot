@@ -6,6 +6,7 @@ import google.generativeai as genai
 from streamlit_mic_recorder import mic_recorder
 import speech_recognition as sr
 import tempfile
+from audiorecorder import audiorecorder
 
 # -----------------------------
 # API KEY (SAFE HANDLING)
@@ -133,9 +134,15 @@ if "user_input" in st.session_state:
 # -----------------------------
 def get_ai_response(prompt):
     try:
-        model = genai.GenerativeModel(MODEL)
+        model = genai.GenerativeModel("gemini-1.5-flash-latest")
         response = model.generate_content(prompt)
-        return response.text
+
+        # SAFE extraction
+        if response and hasattr(response, "text") and response.text:
+            return response.text
+        else:
+            return "⚠️ No response generated. Try again."
+
     except Exception as e:
         return f"⚠️ ERROR: {e}"
 
