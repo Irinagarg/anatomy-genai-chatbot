@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🧠 Anatomy AI Tutor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0e1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    rgba(255,255,255,0.08);
+      --accent:    #7c6bff;
+      --accent2:   #a78bfa;
+      --text:      #e8e8f0;
+      --muted:     #8b8ba8;
+      --sidebar-w: 280px;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .logo-text h1 { font-size: 15px; font-weight: 700; }
+    .logo-text p  { font-size: 11px; color: var(--muted); }
+    .divider      { height: 1px; background: var(--border); }
+    .section-title {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .1em;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    .description { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 12px;
+      background: rgba(34,255,136,.06);
+      border: 1px solid rgba(34,255,136,.15);
+      border-radius: 8px;
+      font-size: 12px; color: #34d399;
+    }
+    .dot {
+      width: 7px; height: 7px; background: #34d399;
+      border-radius: 50%; animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+    .pill-list { display: flex; flex-direction: column; gap: 6px; }
+    .pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px; color: var(--text);
+      cursor: pointer;
+      transition: all .18s ease;
+      line-height: 1.4;
+    }
+    .pill:hover {
+      background: rgba(124,107,255,.15);
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    /* ── COLOUR CONTROLS ── */
+    .color-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .color-row {
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .color-row label {
+      font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+    }
+    .color-row input[type=color] {
+      width: 100%; height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      background: var(--surface2);
+      padding: 2px;
+    }
+    .select-row { display: flex; flex-direction: column; gap: 4px; }
+    .select-row label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .select-row select {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      width: 100%;
+      cursor: pointer;
+    }
+    .range-row { display: flex; flex-direction: column; gap: 4px; }
+    .range-row label {
+      font-size: 10px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .05em;
+      display: flex; justify-content: space-between;
+    }
+    .range-row input[type=range] { width: 100%; accent-color: var(--accent); }
+    .apply-btn {
+      width: 100%;
+      padding: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: opacity .18s;
+    }
+    .apply-btn:hover { opacity: .85; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      min-height: 64px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface);
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .h-avatar {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .h-info h2 { font-size: 15px; font-weight: 600; }
+    .h-info span { font-size: 12px; color: var(--muted); }
+    .h-badge {
+      font-size: 11px; padding: 4px 10px;
+      background: rgba(124,107,255,.15);
+      border: 1px solid rgba(124,107,255,.3);
+      color: var(--accent2);
+      border-radius: 99px; font-weight: 500;
+    }
+    .mobile-toggle {
+      display: none; background: none; border: none;
+      color: var(--text); font-size: 22px; cursor: pointer;
+    }
+    .chat-wrapper { flex: 1; overflow: hidden; position: relative; }
+
+    /* ── BOTPRESS CONTAINER ── */
+    #bp-container {
+      position: relative;
+      width: 100%; height: 100%;
+    }
+    .bpFab { display: none !important; }
+    .bpWebchat {
+      position: absolute !important;
+      top: 0 !important; left: 0 !important;
+      right: 0 !important; bottom: 0 !important;
+      width: 100% !important; height: 100% !important;
+      max-height: 100% !important;
+      border-radius: 0 !important;
+    }
+
+    /* ── MOBILE ── */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.5); z-index: 99;
+    }
+    .overlay.show { display: block; }
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed; left: -100%; top: 0; bottom: 0;
+        z-index: 100; transition: left .28s ease;
+        width: 290px; min-width: 290px;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-toggle { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🧬</div>
+    <div class="logo-text">
+      <h1>Anatomy AI Tutor</h1>
+      <p>Powered by Botpress</p>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <div>
+    <p class="section-title">About</p>
+    <p class="description">Ask questions about <strong style="color:var(--text)">human anatomy</strong> and get instant AI explanations backed by verified medical sources.</p>
+  </div>
+
+  <div class="status-badge"><div class="dot"></div>Bot is online</div>
+  <div class="divider"></div>
+
+  <!-- Suggested questions -->
+  <div>
+    <p class="section-title">💡 Suggested Questions</p>
+    <div class="pill-list">
+      <div class="pill" onclick="sendSuggestion(this)">Explain the structure of the human heart</div>
+      <div class="pill" onclick="sendSuggestion(this)">What are the functions of the liver?</div>
+      <div class="pill" onclick="sendSuggestion(this)">Describe the skeletal system</div>
+      <div class="pill" onclick="sendSuggestion(this)">Explain digestion step by step</div>
+      <div class="pill" onclick="sendSuggestion(this)">How does the nervous system work?</div>
+      <div class="pill" onclick="sendSuggestion(this)">What are the layers of the skin?</div>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <!-- 🎨 Colour Controls -->
+  <div>
+    <p class="section-title">🎨 Bot Theme</p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="color-grid">
+        <div class="color-row">
+          <label>Accent Color</label>
+          <input type="color" id="botColor" value="#7c6bff" />
+        </div>
+      </div>
+      <div class="select-row">
+        <label>Theme Mode</label>
+        <select id="themeMode">
+          <option value="dark" selected>Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="select-row">
+        <label>Font</label>
+        <select id="fontFamily">
+          <option value="inter" selected>Inter</option>
+          <option value="rubik">Rubik</option>
+          <option value="ibm">IBM Plex</option>
+          <option value="fira">Fira Code</option>
+        </select>
+      </div>
+      <div class="range-row">
+        <label>Border Radius <span id="radiusVal">2</span></label>
+        <input type="range" id="radius" min="0.5" max="4" step="0.5" value="2"
+               oninput="document.getElementById('radiusVal').textContent=this.value" />
+      </div>
+      <div class="select-row">
+        <label>Variant</label>
+        <select id="variant">
+          <option value="soft" selected>Soft</option>
+          <option value="solid">Solid</option>
+        </select>
+      </div>
+      <button class="apply-btn" onclick="applyTheme()">✅ Apply Theme</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div>
+    <p class="section-title">Sources</p>
+    <p class="description">TeachMeAnatomy · Kenhub · NIH · Mayo Clinic · Cleveland Clinic</p>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <header class="header">
+    <div class="header-left">
+      <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="h-avatar">🧠</div>
+      <div class="h-info">
+        <h2>Anatomy AI Tutor</h2>
+        <span>Ask anything about human anatomy</span>
+      </div>
+    </div>
+    <div class="h-badge">🤖 Botpress · Knowledge Base</div>
+  </header>
+
+  <div class="chat-wrapper">
+    <div id="bp-container">
+      <script src="https://cdn.botpress.cloud/webchat/v3.6/inject.js"></script>
+      <script src="https://files.bpcontent.cloud/2026/04/12/09/20260412092420-WUOOL0KC.js"></script>
+      <script>
+        // Default theme on load
+        window.botpress.on("webchat:initialized", function () {
+          applyTheme();
+          window.botpress.open();
+        });
+
+        function applyTheme() {
+          var color      = document.getElementById("botColor")   ? document.getElementById("botColor").value   : "#7c6bff";
+          var themeMode  = document.getElementById("themeMode")  ? document.getElementById("themeMode").value  : "dark";
+          var fontFamily = document.getElementById("fontFamily") ? document.getElementById("fontFamily").value : "inter";
+          var radius     = document.getElementById("radius")     ? parseFloat(document.getElementById("radius").value) : 2;
+          var variant    = document.getElementById("variant")    ? document.getElementById("variant").value    : "soft";
+
+          if (window.botpress && window.botpress.config) {
+            window.botpress.config({
+              configuration: {
+                color:         color,
+                themeMode:     themeMode,
+                fontFamily:    fontFamily,
+                radius:        radius,
+                variant:       variant,
+                showPoweredBy: false,
+                footer:        "",
+                additionalStylesheet:
+                  ".bpPoweredBy{display:none!important}" +
+                  ".bpFooter{display:none!important}" +
+                  "[class*=\"PoweredBy\"]{display:none!important}" +
+                  "[class*=\"powered\"]{display:none!important}"
+              }
+            });
+          }
+        }
+
+        function sendSuggestion(el) {
+          var text = el.innerText.trim();
+          if (window.botpress && window.botpress.sendEvent) {
+            window.botpress.sendEvent({ type: "trigger", channel: "web", payload: { text: text } });
+          }
+          closeSidebar();
+        }
+
+        function toggleSidebar() {
+          document.getElementById("sidebar").classList.toggle("open");
+          document.getElementById("overlay").classList.toggle("show");
+        }
+        function closeSidebar() {
+          document.getElementById("sidebar").classList.remove("open");
+          document.getElementById("overlay").classList.remove("show");
+        }
+      </script>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
